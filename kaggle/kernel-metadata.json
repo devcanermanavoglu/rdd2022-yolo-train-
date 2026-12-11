@@ -1,0 +1,13 @@
+{
+  "id": "canermanavolu/rdd2022-yolo-train",
+  "title": "rdd2022-yolo-train",
+  "code_file": "train.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "dataset_sources": ["aliabdelmenam/rdd-2022"],
+  "competition_sources": [],
+  "kernel_sources": []
+}
