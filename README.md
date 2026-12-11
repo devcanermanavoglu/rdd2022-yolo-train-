@@ -31,7 +31,29 @@ Neden iki model kullanıyoruz?
 
 ---
 
-## 2. Klasör yapısı
+## 2. Teknoloji yığını
+
+| Katman | Teknoloji | Ne için |
+|---|---|---|
+| Dil | **Python 3** | Projenin tamamı Python ile yazılıyor. |
+| Ortam | `venv` + `requirements.txt` | Her bilgisayarda aynı paket sürümlerini kurmak için |
+| Tespit modeli | **YOLO11** (`ultralytics`), arka planda **PyTorch** | Hasarın yerini ve sınıfını bulmak |
+| Eğitim ortamı | **Kaggle Notebook** (ücretsiz GPU) + `kaggle` CLI | Modeli eğitmek; eğitimi terminalden başlatmak ve izlemek |
+| Yerel inference | Apple **MPS** (Mac GPU) | Eğitilmiş modeli Mac'te çalıştırmak |
+| Görüntü ve video işleme | **OpenCV** (`cv2`) | Video karelerini okumak, kutuyu kırpmak, çizim yapmak |
+| Takip | **ByteTrack** (ultralytics içinde) | Videoda aynı hasarı bir kez saymak |
+| VLM | **qwen3-vl-30b**, OpenAI uyumlu API (`openai` paketi) | Tespiti doğrulamak, şiddet puanı vermek, rapor yazmak |
+| Veri saklama | **SQLite** (`sqlite3`, Python'da hazır geliyor) | Tespit kayıtlarını tutmak: konum, sınıf, şiddet, tarih |
+| Harita | **Folium** (Leaflet tabanlı) | Hasarları harita üzerinde göstermek |
+| Arayüz | **Streamlit** | Python ile yazılan tek sayfalık web demo |
+| Gizli bilgiler | `.env` dosyası | API anahtarlarını kodun dışında tutmak |
+| Sürüm kontrolü | **Git** + GitHub | Kodu saklamak ve farklı bilgisayarlardan çalışmak |
+
+Şu an kurulu olan paketler `kaggle` ve `openai`. Diğerleri ilgili adıma gelince `requirements.txt` dosyasına eklenecek.
+
+---
+
+## 3. Klasör yapısı
 
 ```
 road-damage-detection/
@@ -51,7 +73,7 @@ road-damage-detection/
 
 ---
 
-## 3. Veri seti: RDD2022
+## 4. Veri seti: RDD2022
 
 Veri seti Japonya, Hindistan, Çekya, Norveç, ABD ve Çin'de çekilmiş yol fotoğraflarından oluşuyor. Kaggle kaynağı: `aliabdelmenam/rdd-2022`.
 
@@ -88,7 +110,7 @@ Sayılar 0–1 arasında, yani görüntü boyutuna oranla verilmiş. Bu sayede g
 
 ---
 
-## 4. Model nasıl eğitiliyor
+## 5. Model nasıl eğitiliyor
 
 ### Temel kavramlar
 
@@ -136,7 +158,7 @@ Sayılar 0–1 arasında, yani görüntü boyutuna oranla verilmiş. Bu sayede g
 
 ---
 
-## 5. Inference: eğitilmiş modeli kullanmak
+## 6. Inference: eğitilmiş modeli kullanmak
 
 **Inference**, eğitilmiş modele yeni bir fotoğraf verip tahmin almak demek. Eğitim bir kez yapılır, inference her fotoğrafta tekrar çalışır. Inference'ı Mac'te Apple GPU'su (**MPS**) üzerinde yapacağız.
 
@@ -146,7 +168,7 @@ Sayılar 0–1 arasında, yani görüntü boyutuna oranla verilmiş. Bu sayede g
 
 ---
 
-## 6. Kurulum: başka bir bilgisayarda çalışmak
+## 7. Kurulum: başka bir bilgisayarda çalışmak
 
 ```bash
 git clone <repo-url>
