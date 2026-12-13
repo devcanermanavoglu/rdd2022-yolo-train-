@@ -3,3 +3,6 @@ six
 openai
 ultralytics
 lap
+fastapi
+uvicorn
+python-multipart

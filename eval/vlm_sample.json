@@ -1,0 +1,562 @@
+[
+ {
+  "path": "data/RDD_SPLIT/test/images/Czech_001057.jpg",
+  "box": [
+   40,
+   410,
+   198,
+   518
+  ],
+  "cls": "alligator crack",
+  "conf": 0.16,
+  "rdd": 1,
+  "crop": "runs/vlm_eval/c0.jpg",
+  "full": "runs/vlm_eval/f0.jpg"
+ },
+ {
+  "path": "data/RDD_SPLIT/test/images/India_008614.jpg",
+  "box": [
+   483,
+   503,
+   573,
+   592
+  ],
+  "cls": "other corruption",
+  "conf": 0.19,
+  "rdd": 1,
+  "crop": "runs/vlm_eval/c1.jpg",
+  "full": "runs/vlm_eval/f1.jpg"
+ },
+ {
+  "path": "data/RDD_SPLIT/test/images/Japan_000176.jpg",
+  "box": [
+   264,
+   307,
+   350,
+   380
+  ],
+  "cls": "alligator crack",
+  "conf": 0.15,
+  "rdd": 1,
+  "crop": "runs/vlm_eval/c2.jpg",
+  "full": "runs/vlm_eval/f2.jpg"
+ },
+ {
+  "path": "data/RDD_SPLIT/test/images/United_States_002359.jpg",
+  "box": [
+   230,
+   454,
+   423,
+   527
+  ],
+  "cls": "transverse crack",
+  "conf": 0.25,
+  "rdd": 1,
+  "crop": "runs/vlm_eval/c3.jpg",
+  "full": "runs/vlm_eval/f3.jpg"
+ },
+ {
+  "path": "data/RDD_SPLIT/test/images/Japan_003003.jpg",
+  "box": [
+   103,
+   311,
+   283,
+   599
+  ],
+  "cls": "other corruption",
+  "conf": 0.74,
+  "rdd": 1,
+  "crop": "runs/vlm_eval/c4.jpg",
+  "full": "runs/vlm_eval/f4.jpg"
+ },
+ {
+  "path": "data/RDD_SPLIT/test/images/United_States_000114.jpg",
+  "box": [
+   363,
+   540,
+   383,
+   610
+  ],
+  "cls": "longitudinal crack",
+  "conf": 0.3,
+  "rdd": 1,
+  "crop": "runs/vlm_eval/c5.jpg",
+  "full": "runs/vlm_eval/f5.jpg"
+ },
+ {
+  "path": "data/RDD_SPLIT/test/images/United_States_003004.jpg",
+  "box": [
+   406,
+   473,
+   638,
+   504
+  ],
+  "cls": "transverse crack",
+  "conf": 0.35,
+  "rdd": 1,
+  "crop": "runs/vlm_eval/c6.jpg",
+  "full": "runs/vlm_eval/f6.jpg"
+ },
+ {
+  "path": "data/RDD_SPLIT/test/images/Norway_000645.jpg",
+  "box": [
+   524,
+   1851,
+   687,
+   2040
+  ],
+  "cls": "longitudinal crack",
+  "conf": 0.68,
+  "rdd": 1,
+  "crop": "runs/vlm_eval/c7.jpg",
+  "full": "runs/vlm_eval/f7.jpg"
+ },
+ {
+  "path": "data/RDD_SPLIT/test/images/China_MotorBike_001767.jpg",
+  "box": [
+   0,
+   132,
+   512,
+   512
+  ],
+  "cls": "alligator crack",
+  "conf": 0.87,
+  "rdd": 1,
+  "crop": "runs/vlm_eval/c8.jpg",
+  "full": "runs/vlm_eval/f8.jpg"
+ },
+ {
+  "path": "data/RDD_SPLIT/test/images/United_States_001546.jpg",
+  "box": [
+   107,
+   445,
+   165,
+   639
+  ],
+  "cls": "longitudinal crack",
+  "conf": 0.52,
+  "rdd": 1,
+  "crop": "runs/vlm_eval/c9.jpg",
+  "full": "runs/vlm_eval/f9.jpg"
+ },
+ {
+  "path": "data/RDD_SPLIT/test/images/Czech_000508.jpg",
+  "box": [
+   0,
+   472,
+   375,
+   521
+  ],
+  "cls": "transverse crack",
+  "conf": 0.4,
+  "rdd": 1,
+  "crop": "runs/vlm_eval/c10.jpg",
+  "full": "runs/vlm_eval/f10.jpg"
+ },
+ {
+  "path": "data/RDD_SPLIT/test/images/United_States_003559.jpg",
+  "box": [
+   153,
+   544,
+   211,
+   640
+  ],
+  "cls": "longitudinal crack",
+  "conf": 0.15,
+  "rdd": 1,
+  "crop": "runs/vlm_eval/c11.jpg",
+  "full": "runs/vlm_eval/f11.jpg"
+ },
+ {
+  "path": "data/RDD_SPLIT/test/images/Japan_002690.jpg",
+  "box": [
+   241,
+   365,
+   298,
+   384
+  ],
+  "cls": "other corruption",
+  "conf": 0.65,
+  "rdd": 1,
+  "crop": "runs/vlm_eval/c12.jpg",
+  "full": "runs/vlm_eval/f12.jpg"
+ },
+ {
+  "path": "data/RDD_SPLIT/test/images/Japan_011036.jpg",
+  "box": [
+   89,
+   416,
+   143,
+   434
+  ],
+  "cls": "other corruption",
+  "conf": 0.63,
+  "rdd": 1,
+  "crop": "runs/vlm_eval/c13.jpg",
+  "full": "runs/vlm_eval/f13.jpg"
+ },
+ {
+  "path": "data/RDD_SPLIT/test/images/United_States_000114.jpg",
+  "box": [
+   373,
+   491,
+   397,
+   541
+  ],
+  "cls": "longitudinal crack",
+  "conf": 0.61,
+  "rdd": 1,
+  "crop": "runs/vlm_eval/c14.jpg",
+  "full": "runs/vlm_eval/f14.jpg"
+ },
+ {
+  "path": "data/RDD_SPLIT/test/images/Japan_000797.jpg",
+  "box": [
+   133,
+   535,
+   312,
+   567
+  ],
+  "cls": "transverse crack",
+  "conf": 0.4,
+  "rdd": 1,
+  "crop": "runs/vlm_eval/c15.jpg",
+  "full": "runs/vlm_eval/f15.jpg"
+ },
+ {
+  "path": "data/RDD_SPLIT/test/images/United_States_003004.jpg",
+  "box": [
+   434,
+   426,
+   464,
+   445
+  ],
+  "cls": "longitudinal crack",
+  "conf": 0.24,
+  "rdd": 1,
+  "crop": "runs/vlm_eval/c16.jpg",
+  "full": "runs/vlm_eval/f16.jpg"
+ },
+ {
+  "path": "data/RDD_SPLIT/test/images/Japan_000797.jpg",
+  "box": [
+   455,
+   521,
+   548,
+   560
+  ],
+  "cls": "other corruption",
+  "conf": 0.76,
+  "rdd": 1,
+  "crop": "runs/vlm_eval/c17.jpg",
+  "full": "runs/vlm_eval/f17.jpg"
+ },
+ {
+  "path": "data/RDD_SPLIT/test/images/United_States_000046.jpg",
+  "box": [
+   0,
+   406,
+   257,
+   429
+  ],
+  "cls": "transverse crack",
+  "conf": 0.22,
+  "rdd": 1,
+  "crop": "runs/vlm_eval/c18.jpg",
+  "full": "runs/vlm_eval/f18.jpg"
+ },
+ {
+  "path": "data/RDD_SPLIT/test/images/China_MotorBike_000889.jpg",
+  "box": [
+   0,
+   268,
+   511,
+   319
+  ],
+  "cls": "alligator crack",
+  "conf": 0.26,
+  "rdd": 1,
+  "crop": "runs/vlm_eval/c19.jpg",
+  "full": "runs/vlm_eval/f19.jpg"
+ },
+ {
+  "path": "data/RDD_SPLIT/test/images/Japan_000797.jpg",
+  "box": [
+   235,
+   472,
+   270,
+   600
+  ],
+  "cls": "longitudinal crack",
+  "conf": 0.28,
+  "rdd": 0,
+  "crop": "runs/vlm_eval/c20.jpg",
+  "full": "runs/vlm_eval/f20.jpg"
+ },
+ {
+  "path": "data/RDD_SPLIT/test/images/Japan_008932.jpg",
+  "box": [
+   464,
+   320,
+   523,
+   431
+  ],
+  "cls": "longitudinal crack",
+  "conf": 0.3,
+  "rdd": 0,
+  "crop": "runs/vlm_eval/c21.jpg",
+  "full": "runs/vlm_eval/f21.jpg"
+ },
+ {
+  "path": "data/RDD_SPLIT/test/images/India_006089.jpg",
+  "box": [
+   580,
+   478,
+   719,
+   640
+  ],
+  "cls": "other corruption",
+  "conf": 0.2,
+  "rdd": 0,
+  "crop": "runs/vlm_eval/c22.jpg",
+  "full": "runs/vlm_eval/f22.jpg"
+ },
+ {
+  "path": "data/RDD_SPLIT/test/images/Japan_001791.jpg",
+  "box": [
+   459,
+   507,
+   600,
+   600
+  ],
+  "cls": "alligator crack",
+  "conf": 0.17,
+  "rdd": 0,
+  "crop": "runs/vlm_eval/c23.jpg",
+  "full": "runs/vlm_eval/f23.jpg"
+ },
+ {
+  "path": "data/RDD_SPLIT/test/images/Japan_000725.jpg",
+  "box": [
+   530,
+   461,
+   564,
+   473
+  ],
+  "cls": "other corruption",
+  "conf": 0.24,
+  "rdd": 0,
+  "crop": "runs/vlm_eval/c24.jpg",
+  "full": "runs/vlm_eval/f24.jpg"
+ },
+ {
+  "path": "data/RDD_SPLIT/test/images/Japan_012027.jpg",
+  "box": [
+   171,
+   471,
+   209,
+   541
+  ],
+  "cls": "longitudinal crack",
+  "conf": 0.29,
+  "rdd": 0,
+  "crop": "runs/vlm_eval/c25.jpg",
+  "full": "runs/vlm_eval/f25.jpg"
+ },
+ {
+  "path": "data/RDD_SPLIT/test/images/Japan_002690.jpg",
+  "box": [
+   10,
+   329,
+   262,
+   429
+  ],
+  "cls": "alligator crack",
+  "conf": 0.16,
+  "rdd": 0,
+  "crop": "runs/vlm_eval/c26.jpg",
+  "full": "runs/vlm_eval/f26.jpg"
+ },
+ {
+  "path": "data/RDD_SPLIT/test/images/United_States_003004.jpg",
+  "box": [
+   0,
+   441,
+   82,
+   465
+  ],
+  "cls": "transverse crack",
+  "conf": 0.16,
+  "rdd": 0,
+  "crop": "runs/vlm_eval/c27.jpg",
+  "full": "runs/vlm_eval/f27.jpg"
+ },
+ {
+  "path": "data/RDD_SPLIT/test/images/Japan_010065.jpg",
+  "box": [
+   427,
+   549,
+   498,
+   566
+  ],
+  "cls": "transverse crack",
+  "conf": 0.15,
+  "rdd": 0,
+  "crop": "runs/vlm_eval/c28.jpg",
+  "full": "runs/vlm_eval/f28.jpg"
+ },
+ {
+  "path": "data/RDD_SPLIT/test/images/Japan_000797.jpg",
+  "box": [
+   497,
+   546,
+   600,
+   600
+  ],
+  "cls": "alligator crack",
+  "conf": 0.24,
+  "rdd": 0,
+  "crop": "runs/vlm_eval/c29.jpg",
+  "full": "runs/vlm_eval/f29.jpg"
+ },
+ {
+  "path": "data/RDD_SPLIT/test/images/Japan_000176.jpg",
+  "box": [
+   0,
+   351,
+   30,
+   373
+  ],
+  "cls": "other corruption",
+  "conf": 0.3,
+  "rdd": 0,
+  "crop": "runs/vlm_eval/c30.jpg",
+  "full": "runs/vlm_eval/f30.jpg"
+ },
+ {
+  "path": "data/RDD_SPLIT/test/images/China_Drone_002097.jpg",
+  "box": [
+   237,
+   403,
+   380,
+   429
+  ],
+  "cls": "transverse crack",
+  "conf": 0.17,
+  "rdd": 0,
+  "crop": "runs/vlm_eval/c31.jpg",
+  "full": "runs/vlm_eval/f31.jpg"
+ },
+ {
+  "path": "data/RDD_SPLIT/test/images/Czech_003220.jpg",
+  "box": [
+   377,
+   465,
+   497,
+   488
+  ],
+  "cls": "transverse crack",
+  "conf": 0.15,
+  "rdd": 0,
+  "crop": "runs/vlm_eval/c32.jpg",
+  "full": "runs/vlm_eval/f32.jpg"
+ },
+ {
+  "path": "data/RDD_SPLIT/test/images/United_States_003559.jpg",
+  "box": [
+   159,
+   462,
+   249,
+   640
+  ],
+  "cls": "longitudinal crack",
+  "conf": 0.43,
+  "rdd": 0,
+  "crop": "runs/vlm_eval/c33.jpg",
+  "full": "runs/vlm_eval/f33.jpg"
+ },
+ {
+  "path": "data/RDD_SPLIT/test/images/Japan_003881.jpg",
+  "box": [
+   3,
+   508,
+   1076,
+   651
+  ],
+  "cls": "transverse crack",
+  "conf": 0.19,
+  "rdd": 0,
+  "crop": "runs/vlm_eval/c34.jpg",
+  "full": "runs/vlm_eval/f34.jpg"
+ },
+ {
+  "path": "data/RDD_SPLIT/test/images/Czech_003220.jpg",
+  "box": [
+   155,
+   412,
+   207,
+   491
+  ],
+  "cls": "longitudinal crack",
+  "conf": 0.25,
+  "rdd": 0,
+  "crop": "runs/vlm_eval/c35.jpg",
+  "full": "runs/vlm_eval/f35.jpg"
+ },
+ {
+  "path": "data/RDD_SPLIT/test/images/United_States_000378.jpg",
+  "box": [
+   280,
+   445,
+   310,
+   479
+  ],
+  "cls": "longitudinal crack",
+  "conf": 0.17,
+  "rdd": 0,
+  "crop": "runs/vlm_eval/c36.jpg",
+  "full": "runs/vlm_eval/f36.jpg"
+ },
+ {
+  "path": "data/RDD_SPLIT/test/images/Norway_008160.jpg",
+  "box": [
+   68,
+   1595,
+   276,
+   1773
+  ],
+  "cls": "longitudinal crack",
+  "conf": 0.41,
+  "rdd": 0,
+  "crop": "runs/vlm_eval/c37.jpg",
+  "full": "runs/vlm_eval/f37.jpg"
+ },
+ {
+  "path": "data/RDD_SPLIT/test/images/Norway_000645.jpg",
+  "box": [
+   1561,
+   1277,
+   1599,
+   1365
+  ],
+  "cls": "longitudinal crack",
+  "conf": 0.16,
+  "rdd": 0,
+  "crop": "runs/vlm_eval/c38.jpg",
+  "full": "runs/vlm_eval/f38.jpg"
+ },
+ {
+  "path": "data/RDD_SPLIT/test/images/Japan_007556.jpg",
+  "box": [
+   57,
+   347,
+   165,
+   422
+  ],
+  "cls": "alligator crack",
+  "conf": 0.24,
+  "rdd": 0,
+  "crop": "runs/vlm_eval/c39.jpg",
+  "full": "runs/vlm_eval/f39.jpg"
+ }
+]

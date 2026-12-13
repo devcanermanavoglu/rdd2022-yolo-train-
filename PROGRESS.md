@@ -7,8 +7,11 @@ Son güncelleme: 2026-12-13
 Bu proje, RDD2022 veri seti üzerinde yol hasarı tespit eden bir sistem kuruyor. Sistemin akışı şöyle:
 
 ```
-Fotoğraf/Video -> [1] YOLO tespit -> [2] qwen3-vl doğrulama + şiddet -> [3] SQLite + Folium harita -> [4] Rapor + Streamlit arayüz
+Mobil (sürüş videosu + GPS | vatandaş fotosu + konum) -> server.py -> [1] YOLO (+ByteTrack) -> [2] qwen3-vl seviyesi none/minor/major
+  -> [3] raporlama kuralı (küçükler gizli) -> [4] SQLite -> [5] uygulamada harita; yönetim paneli (Streamlit + Folium) sırada
 ```
+
+Ek hedef (kullanıcı, 2026-12-13): Mobil uygulama. Sürücü kayıt başlatır/bitirir, hasarlar konum ve önem derecesiyle işaretlenir. Vatandaşlar çukur fotoğrafı yükler, kayıt önem derecesiyle yönetim verisine girer.
 
 Hedef kullanım (kullanıcı, 2026-12-13): Sistem araç kameralarına (dashcam) veya ayrı bir kameraya kurulacak ve videodan hasarı otomatik bulacak. Karar (2026-12-13): **A, kaydet sonra işle.** Kamera video + GPS kaydeder, video sunucuya yüklenir, işleme sunucuda yapılır. Araçta gerçek zamanlı (Jetson) sonra düşünülecek; YOLO modeli iki durumda da aynı.
 
@@ -18,9 +21,10 @@ Hedef kullanım (kullanıcı, 2026-12-13): Sistem araç kameralarına (dashcam) 
 |---|------|-------|
 | 1 | Modeli Kaggle GPU'da eğitmek ve `best.pt` almak | **TAMAMLANDI** (test mAP50=0.629) |
 | 2 | Mac'te (MPS) fotoğraf üzerinde inference yapmak ve skorları incelemek | **TAMAMLANDI** |
-| 3 | VLM doğrulama katmanını kurmak (YOLO kutusunu kırp, qwen3-vl'e sor, JSON cevap al) | **SÜRÜYOR** (ilk sürüm var, iyileştirme gerekli) |
-| 4 | Video için tracking (ByteTrack), GPS ve Folium haritası eklemek | Kısmen (`process_video.py` var, harita yok) |
+| 3 | VLM doğrulama katmanını kurmak (YOLO kutusunu kırp, qwen3-vl'e sor, JSON cevap al) | **ÇALIŞIYOR** (seviye + alan kuralı; eşik gerçek veriyle yeniden ayarlanacak) |
+| 4 | Video için tracking (ByteTrack), GPS ve Folium haritası eklemek | Kısmen (tracking + GPS var; harita mobilde var, Folium/yönetim tarafı yok) |
 | 5 | Rapor üretimini ve Streamlit arayüzünü eklemek | Bekliyor |
+| 6 | Mobil uygulama (Expo) + sunucu (FastAPI): sürüş videosu ve vatandaş fotoğraf bildirimi | **İLK SÜRÜM** (sunucu curl ile test edildi, telefonda denenmedi) |
 
 ## Yapılanlar
 
@@ -93,25 +97,49 @@ Hedef kullanım (kullanıcı, 2026-12-13): Sistem araç kameralarına (dashcam) 
   - Gerçek hatalar: gölge/yansıma, bulanık düşük çözünürlüklü kırpıntı, rögar kapağı (prompt'ta yasaklı olmasına rağmen).
   - Şiddet işe yaramıyor: 29 cevabın 19'u "3". Prompt veya girdi değişmeli.
 
+### VLM iyileştirme (3. adım, 2026-12-13, kullanıcı a+b+c'yi onayladı)
+- a) `ask(crop, cls, frame_path)`: kırpıntı + kutusu kırmızı çizilmiş tam kare (≤1280 px, `boxed_frame`). `process_video.py` tam kareyi `runs/crops/<video>_<iz>_full.jpg` olarak yazar; `verify_vlm.py` bunu `full_path()` ile bulur.
+- b) Şiddet doğrudan sorulmaz. VLM `width`, `extent`, `depth` değerlerini (0-2) döndürür, `severity()` = min(5, 1 + toplam). Ağırlıklar elle seçildi, etiketle kalibre edilecek.
+- c) `eval_vlm.py` 40 örneği `eval/vlm_sample.json`'a (git'te) sabitler (aynı 104 TP / 40 FP havuzu) ve `runs/vlm_eval/label.html` etiketleme sayfasını yazar. Sayfa "labels.json indir" butonuyla dosya verir. Varsayılan doğru cevap `eval/vlm_labels.json` (kullanıcı etiketi, git'te); yoksa RDD etiketi. Kırpıntılar `runs/vlm_eval/`'de yoksa veri setinden yeniden üretilir (yeni bilgisayarda doğrulandı, sonuç aynı).
+- Kullanıcı etiketi (2026-12-13, `eval/vlm_labels.json`): 14 değil, 20 küçük/önemsiz, 6 önemli. Kullanıcı: "Türkiye'de çok küçük hasarlar göz ardı edilebilir." RDD "FP"lerinin çoğu aslında küçük hasar.
+- Width/extent/depth şiddeti işe yaramadı (önemli ve küçük ayrılmıyordu), kaldırıldı. Yerine VLM'e doğrudan seviye soruluyor: `none` / `minor` / `major` → DB'de `vlm_level` 0/1/2. `process_video.py` artık `area` (kutu alanı / kare alanı) da yazıyor; şema: `video, track_id, cls, conf, frames, t_sec, lat, lon, area, crop, vlm_level`.
+- Raporlama kuralı `should_report(level, area)`: `level > 0 and area >= 0.02`. Kullanıcı etiketinde: önemli 5/6 raporlandı, değil 0/14, küçük 5/20 sızdı. VLM seviyesi tek başına önemliyi zayıf ayırıyor (çalıştırmadan çalıştırmaya 2/6 - 4/6 major), alan şartı kararı stabilize ediyor. Kaçan önemli: `United_States_003559.jpg` (alan %1.4).
+- Yapay videoyla uçtan uca deneme (`process_video` → `verify_vlm`) yeni şemayla geçti.
+- Eski sonuç (a+b, RDD etiketine göre): TP 18/20 kabul (önce 16), FP 7/20 elendi (aynı), doğruluk 25/40. Şiddet {2:1, 3:19, 4:2, 5:9}: VLM kararsız kalınca `1,1,0` diyor, kümelenme sürüyor.
+
+### Mobil uygulama + sunucu (6. adım, 2026-12-13)
+- Kullanıcı isteği: Mobil uygulamadan sürüş videosu kaydı başlat/bitir, sonra hasarlar konumlarıyla ve önem derecesiyle işaretlensin. Vatandaşlar da çukur fotoğrafı yükleyebilsin, bunlar yönetim verisine "puanlanmış" (önem dereceli) eklensin.
+- Kararlar: Expo (React Native), anonim cihaz kimliği (giriş yok), sunucu şimdilik Mac'te yerel. "Ratelenmiş" = puanlanmış (VLM seviyesi); rate limit (spam engeli) seçilmedi.
+- `server.py` (FastAPI, `.venv/bin/uvicorn server:app --host 0.0.0.0 --port 8000`, önce `.env` yükle):
+  - `POST /videos`: video (.mp4/.mov, ≤500 MB) + `gps` ([[t_ms, lat, lon], ...]) + `started_at` (ms) + `device`. GPS zamanı video başına göre hesaplanır (GPX'teki "ilk nokta = video başı" varsayımı burada yok). Arka planda `process_video.process()` + `verify_vlm.verify()`.
+  - `GET /videos/{id}`: `status` (processing/done/error) + tespitler (`report`, `crop_url` dahil).
+  - `POST /reports`: foto (.jpg/.png, ≤15 MB) + lat/lon + device. YOLO en güvenli kutuyu bulur, yoksa tüm foto VLM'e gider (pothole recall düşük). Kayıt `source='citizen'`.
+  - Tek işçi (`ThreadPoolExecutor(1)`): tüm ML işi sıraya girer (RAM).
+  - Raporlama: video için `should_report(level, area)`, vatandaş için `level > 0` (yakın çekimde alan anlamsız).
+- DB şeması: `video, track_id, cls, conf, frames, t_sec, lat, lon, area, crop, vlm_level, source, device, created`. `process_video.open_db()` / `insert()`. Eski şemalı `detections.db` varsa silinmeli (göç yok).
+- `mobile/` (Expo SDK 58, `App.js` tek dosya, iki sekme: "Sürüş kaydı", "Çukur bildir"). Paketler: expo-camera, expo-location, react-native-maps, async-storage (hepsi Expo Go'da var). Sunucu adresi `mobile/.env.local` → `EXPO_PUBLIC_API_URL=http://<mac-ip>:8000` (git'e girmez). `npx expo export` derlendi, `expo-doctor` 20/20.
+- Sunucu curl ile test edildi: video (GPS ara değer doğru), vatandaş fotoğrafı (major), geçersiz device ve yanlış dosya türü reddedildi. Telefonda henüz denenmedi.
+- Çalıştırma: Mac'te sunucu, `cd mobile && npx expo start`, telefonda Expo Go ile QR. Telefon ve Mac aynı Wi-Fi'da olmalı.
+
 ## Kaldığımız yerden devam etmek için
 
 ### Yeni bilgisayarda kurulum
-Git'te olmayanlar: `.env`, `.venv/`, `data/`, `runs/` (model dahil). Sırayla:
+Git'te olmayanlar: `.env`, `.venv/`, `data/`, `runs/` (model dahil), `mobile/node_modules`, `mobile/.env.local`. Önce `git pull`. Sırayla:
 1. `python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt` (Python 3.12 kullan; macOS'un 3.9'u eski.)
 2. `.env.example`'ı `.env` olarak kopyala, `KAGGLE_API_TOKEN` ve `VLM_API_KEY` değerlerini kullanıcıdan iste, sonra `chmod 600 .env`.
 3. Ortam değişkenlerini yükle: `set -a; . ./.env; set +a`
 4. Modeli indir: `.venv/bin/kaggle kernels output canermanavolu/rdd2022-yolo-train -p runs/v2`. `best.pt` dosyası `runs/v2/runs/rdd/weights/` altına iner.
 5. Veri setini indir (~10 GB): `.venv/bin/kaggle datasets download aliabdelmenam/rdd-2022 -p data --unzip`. İndirme takılırsa süreci öldür ve aynı komutu tekrar çalıştır; kaldığı yerden devam eder.
 6. Kontrol: `.venv/bin/python test_process_video.py` çalıştır, çıktı `ok` olmalı.
+7. Mobil: `cd mobile && npm install && echo "EXPO_PUBLIC_API_URL=http://$(ipconfig getifaddr en0):8000" > .env.local`, sonra `npx expo-doctor`.
+8. Çalıştırma: README.md > "8. Sunucu ve mobil uygulamayı çalıştırmak".
 
 ### Sıradaki işler
-1. **VLM iyileştirme** (kullanıcı henüz onay vermedi, önce sor):
-   - a) Kırpıntıya ek olarak kutusu çizilmiş tam kareyi de gönder.
-   - b) Şiddeti doğrudan sorma. Gözlemleri sor (çatlak genişliği, alan, çukur derinliği), şiddeti kuralla hesapla.
-   - c) Doğru ölçüm için ~40 kırpıntıyı kullanıcıya bir sayfada göster, "hasar / değil" diye kendisi etiketlesin. RDD etiketleri eksik, o yüzden ölçüm onlara göre yapılamaz.
-   - Her değişiklikten sonra `eval_vlm.py` ile tekrar ölç.
+0. **Mobil uygulamayı telefonda dene** (Expo Go). Kısa bir sürüş videosu ve bir çukur fotoğrafı. Bu aynı zamanda ilk gerçek GPS'li video verisi olur. Bilinen riskler: iOS Expo Go'da http (LAN) bağlantısı, ekran kapanınca kayıt durması, büyük video yükleme süresi.
+1. **Daha fazla "önemli" örnek.** 40 örnekte sadece 6 önemli var; MIN_AREA=%2 bunlarla seçildi. Gerçek dashcam videosu gelince oradan ~40 tespit etiketlet (label.html aynı), eşiği yeniden ayarla. Sızan 5 küçük hasarın çoğu %3-10 alanlı timsah sırtı.
 2. Kullanıcıdan GPS'li gerçek dashcam videosu ve dashcam modelini iste (tercihen Türkiye'de çekilmiş). GPS ayrı GPX dosyası mı, videoya gömülü mü, ona göre ele al.
-3. 4. adımın kalanı: `detections.db`'den Folium haritası çıkar. Sonra 5. adım: rapor ve Streamlit.
+3. Yönetim paneli (4-5. adım): `detections.db`'den Streamlit + Folium. Video ve vatandaş kayıtları (`source`) ayrı filtre; varsayılan sadece `report=true` olanlar, küçükler açılabilir.
+4. Yayına açmadan önce: vatandaş yüklemesine rate limit (cihaz + IP başına), sunucuyu buluta taşıma, HTTPS. Kullanıcı rate limit'i şimdilik seçmedi.
 
 ### Kullanıcı tercihleri
 - Mac 24 GB RAM. Ağır yerel işi başlatmadan önce boyutunu ve bellek maliyetini söyle. Yerel işleri küçük tut (≤100 görüntü, batch ≤8, ≤2 paralel istek). Büyük işleri Kaggle'a yolla.

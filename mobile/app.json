@@ -1,0 +1,40 @@
+{
+  "expo": {
+    "name": "Yol Hasarı",
+    "slug": "yol-hasari",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      }
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Yol hasarlarını kaydetmek için kamera gerekli.",
+          "microphonePermission": "Video kaydı için mikrofon izni gerekli; ses kaydedilmez.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Hasarların konumunu haritada işaretlemek için konum gerekli."
+        }
+      ]
+    ]
+  }
+}

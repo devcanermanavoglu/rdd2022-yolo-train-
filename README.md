@@ -1,6 +1,6 @@
 # Yol Hasarı Tespiti (RDD2022 + YOLO + VLM)
 
-Bu proje, yol fotoğraflarındaki ve videolarındaki çatlakları ve çukurları bulup bir hasar haritası ve rapor üretir. Projenin güncel durumu ve sıradaki adımlar [`PROGRESS.md`](PROGRESS.md) dosyasında yazıyor.
+Bu proje, yol fotoğraflarındaki ve videolarındaki çatlakları ve çukurları bulup önem derecesine göre ayırır, konumuyla kaydeder ve hasar haritası ile rapor üretir. İki veri kaynağı var: araçtaki telefonla çekilen sürüş videosu ve vatandaşların mobil uygulamadan yüklediği çukur fotoğrafları. Projenin güncel durumu ve sıradaki adımlar [`PROGRESS.md`](PROGRESS.md) dosyasında yazıyor.
 
 ---
 
@@ -9,25 +9,34 @@ Bu proje, yol fotoğraflarındaki ve videolarındaki çatlakları ve çukurları
 Sistem bir boru hattı (pipeline) gibi çalışıyor. Her adımın çıktısı bir sonraki adımın girdisi oluyor.
 
 ```
-Fotoğraf/Video
+Mobil uygulama (Expo)
+  ├─ Sürüş kaydı: video + GPS izi ──┐
+  └─ Çukur bildir: foto + konum ────┤
+                                    ▼
+                         server.py (FastAPI, Mac)
+                                    │
+                                    ▼
+[1] YOLO tespit ─────────> "şu koordinatta çukur var, %82 eminim" (videoda ByteTrack ile her hasar bir kez)
    │
    ▼
-[1] YOLO tespit ─────────> "şu koordinatta çukur var, %82 eminim"
+[2] VLM seviyesi ────────> kırpıntı + kutulu tam kare qwen3-vl'e: none / minor / major
    │
    ▼
-[2] VLM doğrulama ───────> kutuyu kırp, qwen3-vl'e sor: "gerçekten çukur mu? şiddeti 1-5?"
+[3] Raporlama kuralı ────> video: seviye > none VE kutu karenin ≥%2'si; vatandaş: seviye > none
    │
    ▼
-[3] Kayıt + Harita ──────> SQLite veritabanı + GPS ile Folium haritası
+[4] Kayıt ───────────────> SQLite (runs/detections.db), kaynak: video | citizen
    │
    ▼
-[4] Rapor + Arayüz ──────> Türkçe özet rapor, Streamlit web sayfası
+[5] Harita + Rapor ──────> uygulamada harita; yönetim paneli (Streamlit + Folium) sırada
 ```
 
 Neden iki model kullanıyoruz?
 - **YOLO** hızlıdır ve hasarın nerede olduğunu kesin bulur, ama hasarı yorumlayamaz.
 - **VLM** (Vision-Language Model) görüntüyü yorumlar ve şiddet hakkında konuşabilir, ama yavaştır ve kutuyu kesin konumlandıramaz.
-- İkisini birleştirince her biri güçlü olduğu işi yapıyor. Bir testte VLM'e fotoğrafın tamamını gönderdik ve çukuru "çatlak" sandı. Bu yüzden VLM'e sadece YOLO'nun bulduğu kutunun kırpılmış halini gönderiyoruz.
+- İkisini birleştirince her biri güçlü olduğu işi yapıyor. Bir testte VLM'e fotoğrafın tamamını gönderdik ve çukuru "çatlak" sandı. Bu yüzden VLM'e YOLO'nun bulduğu kutunun kırpılmış halini, bağlam için de kutusu çizilmiş tam kareyi gönderiyoruz.
+
+Neden "küçük hasar" ayrımı? Türkiye'de kılcal, kısa çatlaklar onarım listesine girmiyor. Bunlar veritabanında kalıyor ama yönetime raporlanmıyor. Ayrım VLM seviyesi + kutu alanı ile yapılıyor; kural kullanıcının elle etiketlediği 40 örnekle (`eval/`) seçildi. VLM'e 1-5 şiddet sormak ve genişlik/derinlikten şiddet hesaplamak denendi, ikisi de küçüğü önemliden ayıramadı.
 
 ---
 
@@ -42,31 +51,40 @@ Neden iki model kullanıyoruz?
 | Yerel inference | Apple **MPS** (Mac GPU) | Eğitilmiş modeli Mac'te çalıştırmak |
 | Görüntü ve video işleme | **OpenCV** (`cv2`) | Video karelerini okumak, kutuyu kırpmak, çizim yapmak |
 | Takip | **ByteTrack** (ultralytics içinde) | Videoda aynı hasarı bir kez saymak |
-| VLM | **qwen3-vl-30b**, OpenAI uyumlu API (`openai` paketi) | Tespiti doğrulamak, şiddet puanı vermek, rapor yazmak |
+| VLM | **qwen3-vl-30b**, OpenAI uyumlu API (`openai` paketi) | Tespiti doğrulamak, önem derecesi (none/minor/major) vermek |
+| Sunucu | **FastAPI** + `uvicorn` | Mobil uygulamadan video ve fotoğraf almak, analizi sıraya koymak |
+| Mobil | **Expo** (React Native, SDK 58) + `expo-camera`, `expo-location`, `react-native-maps` | Sürüş kaydı, vatandaş bildirimi, sonuç haritası |
 | Veri saklama | **SQLite** (`sqlite3`, Python'da hazır geliyor) | Tespit kayıtlarını tutmak: konum, sınıf, şiddet, tarih |
 | Harita | **Folium** (Leaflet tabanlı) | Hasarları harita üzerinde göstermek |
 | Arayüz | **Streamlit** | Python ile yazılan tek sayfalık web demo |
 | Gizli bilgiler | `.env` dosyası | API anahtarlarını kodun dışında tutmak |
 | Sürüm kontrolü | **Git** + GitHub | Kodu saklamak ve farklı bilgisayarlardan çalışmak |
 
-Şu an kurulu olan paketler `kaggle` ve `openai`. Diğerleri ilgili adıma gelince `requirements.txt` dosyasına eklenecek.
+Python paketleri `requirements.txt`'te, mobil paketler `mobile/package.json`'da. Folium ve Streamlit henüz eklenmedi (yönetim paneli adımı).
 
 ---
 
 ## 3. Klasör yapısı
 
 ```
-road-damage-detection/
+rdd2022-yolo-train-/
 ├── README.md              # bu dosya: projenin ve kavramların anlatımı
 ├── PROGRESS.md            # nerede kaldık, sıradaki adımlar
 ├── CLAUDE.md              # Claude Code için talimat (PROGRESS.md'yi okumasını söyler)
 ├── requirements.txt       # yerelde gereken Python paketleri
 ├── .env.example           # gizli anahtarlar için şablon (.env'e kopyalanır)
+├── process_video.py       # video -> YOLO + ByteTrack -> detections.db (process(), open_db())
+├── verify_vlm.py          # VLM seviyesi (ask(), verify()) ve raporlama kuralı (should_report())
+├── server.py              # FastAPI: POST /videos, GET /videos/{id}, POST /reports
+├── eval_vlm.py            # VLM ölçümü: 40 sabit örnek, kullanıcı etiketine göre
+├── test_process_video.py  # GPS ara değer testi
+├── eval/                  # vlm_sample.json (40 örnek) + vlm_labels.json (kullanıcı etiketi)
+├── mobile/                # Expo uygulaması (App.js tek dosya)
 ├── kaggle/
 │   ├── train.py           # Kaggle GPU'sunda çalışan eğitim scripti
 │   └── kernel-metadata.json  # Kaggle notebook ayarları (GPU, internet, veri seti)
 ├── data/                  # (git'e girmez) RDD2022 veri seti, ~10 GB
-└── runs/                  # (git'e girmez) Kaggle'dan indirilen eğitim sonuçları
+└── runs/                  # (git'e girmez) model, detections.db, kırpıntılar, yüklenen dosyalar
 ```
 
 `.env`, `.venv/`, `data/` ve `runs/` git'e eklenmiyor. Bunlar ya gizli, ya çok büyük ya da yeniden üretilebilir dosyalar.
@@ -172,8 +190,8 @@ Sayılar 0–1 arasında, yani görüntü boyutuna oranla verilmiş. Bu sayede g
 
 ```bash
 git clone <repo-url>
-cd road-damage-detection
-python3 -m venv .venv
+cd rdd2022-yolo-train-
+python3.12 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 cp .env.example .env        # sonra .env'e anahtarları yaz
 ```
@@ -195,3 +213,34 @@ Eğitimi Kaggle'da başlatmak ve durumunu izlemek için:
 ```
 
 Eğitim sürerken canlı ilerleme sadece Kaggle web sayfasındaki **Logs** sekmesinde görünüyor.
+
+---
+
+## 8. Sunucu ve mobil uygulamayı çalıştırmak
+
+Telefon ve Mac aynı Wi‑Fi'da olmalı. Telefona **Expo Go** kurulur.
+
+```bash
+# Terminal 1: sunucu (Mac'te, model runs/v2/... altında olmalı)
+set -a; . ./.env; set +a
+.venv/bin/uvicorn server:app --host 0.0.0.0 --port 8000
+
+# Terminal 2: mobil uygulama
+cd mobile
+npm install                                                   # ilk seferde
+echo "EXPO_PUBLIC_API_URL=http://$(ipconfig getifaddr en0):8000" > .env.local
+npx expo start                                                # QR'ı Expo Go ile okut
+```
+
+API:
+
+| Uç | Girdi | Çıktı |
+|---|---|---|
+| `POST /videos` | `video` (.mp4/.mov ≤500 MB), `gps` (`[[t_ms, lat, lon], ...]`), `started_at` (ms), `device` | `{"id"}`; analiz arka planda |
+| `GET /videos/{id}` | | `status` (processing/done/error) + tespitler |
+| `POST /reports` | `photo` (.jpg/.png ≤15 MB), `lat`, `lon`, `device` | vatandaş kaydı, `vlm_level` ve `report` dahil |
+| `GET /crops/...` | | kırpıntı görüntüleri |
+
+Veritabanı (`runs/detections.db`, tablo `detections`): `video, track_id, cls, conf, frames, t_sec, lat, lon, area, crop, vlm_level, source, device, created`. `vlm_level`: 0 none, 1 minor, 2 major. `source`: `video` veya `citizen`.
+
+Komut satırından: `process_video.py video.mp4 --gpx iz.gpx`, sonra `verify_vlm.py`. VLM ölçümü: `eval_vlm.py`.
