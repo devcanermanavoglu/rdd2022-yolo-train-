@@ -2,3 +2,5 @@
 .venv/
 data/
 runs/
+data_download.log
+__pycache__/

@@ -1,3 +1,5 @@
 kaggle
 six
 openai
+ultralytics
+lap
