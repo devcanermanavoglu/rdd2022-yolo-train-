@@ -1,16 +1,18 @@
 """detections.db'deki doğrulanmamış kayıtları qwen3-vl'e sor: hasar yok / küçük / onarılmalı?
-Raporlanacak kayıt: should_report(vlm_level, area). Küçük hasarlar DB'de kalır, raporda gizlenir.
+Raporlanacak kayıt: rules.reported(). Küçük hasarlar DB'de kalır, raporda gizlenir.
 
-Kullanım: set -a; . ./.env; set +a; .venv/bin/python verify_vlm.py [--db runs/detections.db]
+Kullanım: set -a; . ./.env; set +a; .venv/bin/python -m backend.verify_vlm [--db runs/detections.db]
 """
 import argparse
 import base64
 import json
 import os
 import re
-import sqlite3
 
 from openai import OpenAI
+
+from backend.db import DB, open_db
+from backend.images import full_path
 
 PROMPT = """İlk görüntü yoldan kırpılmış bir bölge.{frame_note} Bir tespit modeli burada "{cls}" olduğunu söylüyor.
 Bu bölgeyi bir belediye yol bakım ekibi gibi değerlendir:
@@ -26,12 +28,6 @@ client = OpenAI(base_url=os.environ["VLM_BASE_URL"], api_key=os.environ["VLM_API
 def img(path):
     b64 = base64.b64encode(open(path, "rb").read()).decode()
     return {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64}"}}
-
-
-def full_path(crop_path):
-    """process_video.py kutulu tam kareyi kırpıntının yanına *_full.jpg olarak yazar."""
-    p = crop_path[:-4] + "_full.jpg"
-    return p if os.path.exists(p) else None
 
 
 def ask(crop_path, cls, frame_path=None):
@@ -54,19 +50,11 @@ def parse(text):
 
 
 LEVELS = ["none", "minor", "major"]
-# Kullanıcı etiketli 40 örnekte (6 önemli) VLM "major"u az diyor (2/6); "none" değilse + alan>=%2 kuralı
-# önemlilerin 5/6'sını yakaladı, "değil"lerin hiçbiri sızmadı, 20 küçükten 5'i sızdı.
-# ponytail: alan eşiği 6 önemli örnekle seçildi ve kamera uzaklığına bağlı; gerçek dashcam verisiyle yeniden ayarla
-MIN_AREA = 0.02  # kutu alanı / kare alanı
 
 
-def should_report(level, area):
-    return level > 0 and area >= MIN_AREA
-
-
-def verify(db_path="runs/detections.db"):
+def verify(db_path=DB):
     """vlm_level'i boş tüm kayıtları VLM'e sor."""
-    db = sqlite3.connect(db_path)
+    db = open_db(db_path)
     rows = db.execute("SELECT rowid, crop, cls FROM detections WHERE vlm_level IS NULL").fetchall()
     for rowid, crop, cls in rows:
         try:
@@ -81,5 +69,5 @@ def verify(db_path="runs/detections.db"):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--db", default="runs/detections.db")
+    ap.add_argument("--db", default=DB)
     verify(ap.parse_args().db)

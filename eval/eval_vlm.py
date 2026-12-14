@@ -5,13 +5,14 @@ runs/vlm_eval/'de yoksa veri setinden yeniden üretilir.
 Doğru cevap: eval/vlm_labels.json (kullanıcının elle etiketi: 0 değil, 1 küçük/önemsiz, 2 önemli),
 yoksa RDD etiketi (1 = hasar). Yeni etiket için runs/vlm_eval/label.html -> indirilen dosyayı --labels ile ver.
 
-Kullanım: set -a; . ./.env; set +a; .venv/bin/python eval_vlm.py [--labels ~/Downloads/labels.json]
+Kullanım: set -a; . ./.env; set +a; .venv/bin/python eval/eval_vlm.py [--labels ~/Downloads/labels.json]
 """
 import sys, os, glob, random, json, argparse, cv2, torch
 from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, '.')
-from process_video import pad_crop, boxed_frame
-from verify_vlm import ask, should_report, LEVELS
+from backend.images import pad_crop, boxed_frame
+from backend.rules import should_report
+from backend.verify_vlm import ask, LEVELS
 S = "runs/vlm_eval"; os.makedirs(S, exist_ok=True)
 ap = argparse.ArgumentParser(); ap.add_argument('--labels', default='eval/vlm_labels.json'); args = ap.parse_args()
 

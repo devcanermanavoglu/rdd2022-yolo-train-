@@ -1,6 +1,6 @@
 # Yol Hasarı Tespit Projesi: Durum Dosyası
 
-Son güncelleme: 2026-12-13
+Son güncelleme: 2026-12-14
 
 ## Amaç
 
@@ -8,7 +8,7 @@ Bu proje, RDD2022 veri seti üzerinde yol hasarı tespit eden bir sistem kuruyor
 
 ```
 Mobil (sürüş videosu + GPS | vatandaş fotosu + konum) -> server.py -> [1] YOLO (+ByteTrack) -> [2] qwen3-vl seviyesi none/minor/major
-  -> [3] raporlama kuralı (küçükler gizli) -> [4] SQLite -> [5] uygulamada harita; yönetim paneli (Streamlit + Folium) sırada
+  -> [3] raporlama kuralı (küçükler gizli) -> [4] SQLite -> [5] uygulamada harita + yönetim paneli (`panel.py`)
 ```
 
 Ek hedef (kullanıcı, 2026-12-13): Mobil uygulama. Sürücü kayıt başlatır/bitirir, hasarlar konum ve önem derecesiyle işaretlenir. Vatandaşlar çukur fotoğrafı yükler, kayıt önem derecesiyle yönetim verisine girer.
@@ -22,8 +22,8 @@ Hedef kullanım (kullanıcı, 2026-12-13): Sistem araç kameralarına (dashcam) 
 | 1 | Modeli Kaggle GPU'da eğitmek ve `best.pt` almak | **TAMAMLANDI** (test mAP50=0.629) |
 | 2 | Mac'te (MPS) fotoğraf üzerinde inference yapmak ve skorları incelemek | **TAMAMLANDI** |
 | 3 | VLM doğrulama katmanını kurmak (YOLO kutusunu kırp, qwen3-vl'e sor, JSON cevap al) | **ÇALIŞIYOR** (seviye + alan kuralı; eşik gerçek veriyle yeniden ayarlanacak) |
-| 4 | Video için tracking (ByteTrack), GPS ve Folium haritası eklemek | Kısmen (tracking + GPS var; harita mobilde var, Folium/yönetim tarafı yok) |
-| 5 | Rapor üretimini ve Streamlit arayüzünü eklemek | Bekliyor |
+| 4 | Video için tracking (ByteTrack), GPS ve Folium haritası eklemek | **İLK SÜRÜM** (gerçek sürüş videosuyla denenmedi) |
+| 5 | Rapor üretimini ve Streamlit arayüzünü eklemek | **İLK SÜRÜM** (panel + CSV; ayrı rapor belgesi yok) |
 | 6 | Mobil uygulama (Expo) + sunucu (FastAPI): sürüş videosu ve vatandaş fotoğraf bildirimi | **İLK SÜRÜM** (sunucu curl ile test edildi, telefonda denenmedi) |
 
 ## Yapılanlar
@@ -79,7 +79,7 @@ Hedef kullanım (kullanıcı, 2026-12-13): Sistem araç kameralarına (dashcam) 
 
 ### Video işleme (4. adımın çekirdeği, test edilmedi)
 - `process_video.py video.mp4 [--gpx iz.gpx] [--conf 0.15]`: YOLO + ByteTrack (`model.track`), her iz için en yüksek güvenli kareyi seçer, `MIN_FRAMES=3`'ten kısa izleri eler, kırpıntıyı `runs/crops/`'a, kaydı `runs/detections.db` (`detections` tablosu) içine yazar. GPS: GPX'ten zaman ara değeri (varsayım: video başı = GPX ilk noktası). `vlm_real`, `vlm_severity` kolonları 3. adım için boş.
-- `test_process_video.py`: GPS ara değer kontrolü (geçiyor). Çalıştır: `.venv/bin/python test_process_video.py`
+- `test_process_video.py`: GPS ara değer kontrolü (geçiyor). Çalıştır: `.venv/bin/python -m tests.test_gps`
 - Yapay video testi geçti: `China_Drone_002189.jpg`'den 60 karelik yakınlaşan video + 2 noktalı GPX -> 2 pothole izi (60 kare, conf 0.82/0.79), GPS doğru ara değerlendi. ByteTrack `lap` paketi istiyor (requirements'a eklendi).
 - Gerçek dashcam videosu henüz yok; kullanıcıdan GPS'li örnek video istenecek.
 
@@ -110,7 +110,7 @@ Hedef kullanım (kullanıcı, 2026-12-13): Sistem araç kameralarına (dashcam) 
 ### Mobil uygulama + sunucu (6. adım, 2026-12-13)
 - Kullanıcı isteği: Mobil uygulamadan sürüş videosu kaydı başlat/bitir, sonra hasarlar konumlarıyla ve önem derecesiyle işaretlensin. Vatandaşlar da çukur fotoğrafı yükleyebilsin, bunlar yönetim verisine "puanlanmış" (önem dereceli) eklensin.
 - Kararlar: Expo (React Native), anonim cihaz kimliği (giriş yok), sunucu şimdilik Mac'te yerel. "Ratelenmiş" = puanlanmış (VLM seviyesi); rate limit (spam engeli) seçilmedi.
-- `server.py` (FastAPI, `.venv/bin/uvicorn server:app --host 0.0.0.0 --port 8000`, önce `.env` yükle):
+- `server.py` (FastAPI, `.venv/bin/uvicorn backend.server:app --host 0.0.0.0 --port 8000`, önce `.env` yükle):
   - `POST /videos`: video (.mp4/.mov, ≤500 MB) + `gps` ([[t_ms, lat, lon], ...]) + `started_at` (ms) + `device`. GPS zamanı video başına göre hesaplanır (GPX'teki "ilk nokta = video başı" varsayımı burada yok). Arka planda `process_video.process()` + `verify_vlm.verify()`.
   - `GET /videos/{id}`: `status` (processing/done/error) + tespitler (`report`, `crop_url` dahil).
   - `POST /reports`: foto (.jpg/.png, ≤15 MB) + lat/lon + device. YOLO en güvenli kutuyu bulur, yoksa tüm foto VLM'e gider (pothole recall düşük). Kayıt `source='citizen'`.
@@ -121,6 +121,41 @@ Hedef kullanım (kullanıcı, 2026-12-13): Sistem araç kameralarına (dashcam) 
 - Sunucu curl ile test edildi: video (GPS ara değer doğru), vatandaş fotoğrafı (major), geçersiz device ve yanlış dosya türü reddedildi. Telefonda henüz denenmedi.
 - Çalıştırma: Mac'te sunucu, `cd mobile && npx expo start`, telefonda Expo Go ile QR. Telefon ve Mac aynı Wi-Fi'da olmalı.
 
+### Yönetim paneli (4-5. adım, 2026-12-14)
+- `panel.py`: `.venv/bin/python -m streamlit run backend/panel.py --server.address localhost`. Kaynak filtresi, sayaçlar, Folium haritası (kırmızı önemli, turuncu küçük), liste (CSV indirilebilir), satır seçilince fotoğraf. Varsayılan sadece rapora giren kayıtlar; küçükler anahtarla açılır. Konumsuz kayıt yalnızca listede.
+- Raporlama kuralı `rules.py`'ye taşındı (`should_report`, `reported`); sunucu, panel ve `eval_vlm.py` aynısını kullanır. Panel bu sayede VLM anahtarı istemez.
+- `test_panel.py` geçti, tarayıcıda sahte veriyle bakıldı. Gerçek kayıtla denenmedi. Sunucu uçtan uca denendi (1 foto, 60 karelik yapay video): YOLO, takip, GPS ve kayıt çalıştı; VLM seviyeleri (ilk anahtar 401 verdi, yenisiyle `verify_vlm.py` doldurdu) minor/minor/major.
+- Açık soru: videodaki `major` çukur alanı %0.8 olduğu için (`MIN_AREA` %2) rapora girmedi. `major` ise alan şartını kaldırmak düşünülebilir; kullanıcı kararı bekliyor.
+- Girişi yok; ağa açmadan önce kimlik doğrulama gerekir.
+- 2026-12-14'te `/Users/caner/...` bilgisayarında `.venv` (Python 3.12) ve `mobile/node_modules` kuruldu; testler ve `expo-doctor` (20/20) geçti. Model indirildi. `KAGGLE_API_TOKEN` ve `VLM_API_KEY` yenilendi, ikisi de çalışıyor. Bu bilgisayarda ağ arayüzü `en0` değil `en1`; `mobile/.env.local` ona göre yazıldı, IP değişirse yenile.
+
+### Telefonda ilk deneme (2026-12-14)
+- Android'de iki yükleme de `Unsupported FormDataPart implementation` verdi: Expo SDK 58'in `fetch`'i FormData içinde `{ uri, name, type }` kabul etmiyor. `App.js` > `post()` artık `XMLHttpRequest` kullanıyor. Derleme geçti, telefonda tekrar denenmesi bekleniyor.
+- Arayüz yenilendi (`App.js`): koyu tema, büyük çekim düğmesi, altta mod seçici, süre + GPS göstergesi, fotoğraflı sonuç listesi, gönderim hatasında "Tekrar gönder" (kayıt yalnızca uygulama açıkken saklanır). Yeni paket: `react-native-safe-area-context`. Akışlar tarayıcıda sahte kamera/GPS/sunucuyla denendi, telefonda denenmedi.
+
+### Kayıtlarım sekmesi (2026-12-14)
+- Kullanıcı isteği: kaydedilen çukurlar konumuyla haritada açılsın; kullanıcı yalnızca kendininkini, yönetici hepsini görsün.
+- Uygulamada "Kayıtlarım": harita + liste; kayda dokununca harita oraya gider, koordinat ve hasarı kutuyla işaretli fotoğraf (`photo_url`) açılır.
+- `GET /detections`: `X-Device` ile cihazın kayıtları, `X-Admin-Key` (`.env` > `ADMIN_KEY`) ile tümü. Videodaki seviye 0 kayıtlar gösterilmez. Yanıtlardan `device` çıkarıldı. `GET /videos/{id}` artık `X-Device` istiyor.
+- Kimlik cihaza bağlı (yeni kurulumda `expo-crypto` UUID): uygulama silinirse veya telefon değişirse eski kayıtlar görünmez. Hesap sistemi yok. Kırpıntı adresleri (`/crops/...`) tahmin edilemez adla korunur, ayrıca yetki sormaz.
+- `test_server.py` geçti; arayüz tarayıcıda sahte veriyle denendi, telefonda denenmedi.
+
+### Klasör düzeni (2026-12-14)
+- Kullanıcı isteği: tek dosya/klasör yerine temiz ayrım. Python kodu `backend/`, testler `tests/`, VLM ölçümü `eval/eval_vlm.py`; mobil `App.js` -> `mobile/src/` (screens, components, api, theme, labels, map). Davranış değişmedi. Yukarıdaki eski notlarda geçen dosya adları artık bu klasörlerde; güncel liste README.md > 3.
+- Komutlar proje kökünden `-m` ile çalışır: `python -m backend.process_video`, `python -m tests.test_gps`.
+- Telefondan ilk yüklemeler sunucuya ulaştı (`runs/uploads`).
+
+### Mobil harita ve kod incelemesi (2026-12-14)
+- Kullanıcının Android telefonunda (Expo Go) Google haritası boş kaldı, işaretler de çizilmedi. Emülatörde (Android 16, açık/koyu tema) aynı kod çalıştı; kesin neden bulunamadı. `react-native-maps` kaldırıldı, yerine `src/components/DamageMap.js` (WebView + Leaflet + OpenStreetMap). Emülatörde liste, yakınlaşma, işarete dokunma ve kaynak bağlantısı çalıştı; kullanıcının telefonunda denenmesi bekleniyor.
+- OpenStreetMap'in herkese açık karo sunucusu yoğun kullanım için değil; yayına açmadan önce karo sağlayıcısı seçilmeli.
+- İnceleme bulguları düzeltildi: `upload_id` ile tekrar gönderimde çift kayıt açılmaz; videodaki GPS değerleri aralık/sonsuzluk denetiminden geçer.
+
+### Galeriden fotoğraf (2026-12-14)
+- "Çukur bildir" ekranına "Galeriden seç" eklendi (`expo-image-picker`). Seçilen fotoğrafın yeri `PickLocation.js` haritasında onaylatılır: önce EXIF konumu, yoksa cihazın son konumu, o da yoksa Türkiye görünümü (yakınlaştırmadan gönderilmez).
+- Android fotoğraf seçicisi EXIF konumunu siliyor (emülatörde konumlu fotoğrafla doğrulandı); Android'de kullanıcı yeri elle ayarlar. Kayıt tarihi fotoğrafın değil yüklemenin tarihi.
+- Ortak harita: `LeafletView.js` (DamageMap ve PickLocation kullanır). EXIF testi: `cd mobile && node tests/photoLocation.test.mjs`.
+- Emülatörde uçtan uca denendi (seç, haritayı kaydır, gönder, kayıt). iOS denenmedi.
+
 ## Kaldığımız yerden devam etmek için
 
 ### Yeni bilgisayarda kurulum
@@ -130,7 +165,7 @@ Git'te olmayanlar: `.env`, `.venv/`, `data/`, `runs/` (model dahil), `mobile/nod
 3. Ortam değişkenlerini yükle: `set -a; . ./.env; set +a`
 4. Modeli indir: `.venv/bin/kaggle kernels output canermanavolu/rdd2022-yolo-train -p runs/v2`. `best.pt` dosyası `runs/v2/runs/rdd/weights/` altına iner.
 5. Veri setini indir (~10 GB): `.venv/bin/kaggle datasets download aliabdelmenam/rdd-2022 -p data --unzip`. İndirme takılırsa süreci öldür ve aynı komutu tekrar çalıştır; kaldığı yerden devam eder.
-6. Kontrol: `.venv/bin/python test_process_video.py` çalıştır, çıktı `ok` olmalı.
+6. Kontrol: `.venv/bin/python -m tests.test_gps` çalıştır, çıktı `ok` olmalı.
 7. Mobil: `cd mobile && npm install && echo "EXPO_PUBLIC_API_URL=http://$(ipconfig getifaddr en0):8000" > .env.local`, sonra `npx expo-doctor`.
 8. Çalıştırma: README.md > "8. Sunucu ve mobil uygulamayı çalıştırmak".
 
@@ -138,8 +173,8 @@ Git'te olmayanlar: `.env`, `.venv/`, `data/`, `runs/` (model dahil), `mobile/nod
 0. **Mobil uygulamayı telefonda dene** (Expo Go). Kısa bir sürüş videosu ve bir çukur fotoğrafı. Bu aynı zamanda ilk gerçek GPS'li video verisi olur. Bilinen riskler: iOS Expo Go'da http (LAN) bağlantısı, ekran kapanınca kayıt durması, büyük video yükleme süresi.
 1. **Daha fazla "önemli" örnek.** 40 örnekte sadece 6 önemli var; MIN_AREA=%2 bunlarla seçildi. Gerçek dashcam videosu gelince oradan ~40 tespit etiketlet (label.html aynı), eşiği yeniden ayarla. Sızan 5 küçük hasarın çoğu %3-10 alanlı timsah sırtı.
 2. Kullanıcıdan GPS'li gerçek dashcam videosu ve dashcam modelini iste (tercihen Türkiye'de çekilmiş). GPS ayrı GPX dosyası mı, videoya gömülü mü, ona göre ele al.
-3. Yönetim paneli (4-5. adım): `detections.db`'den Streamlit + Folium. Video ve vatandaş kayıtları (`source`) ayrı filtre; varsayılan sadece `report=true` olanlar, küçükler açılabilir.
-4. Yayına açmadan önce: vatandaş yüklemesine rate limit (cihaz + IP başına), sunucuyu buluta taşıma, HTTPS. Kullanıcı rate limit'i şimdilik seçmedi.
+3. Yönetim panelini gerçek kayıtlarla dene.
+4. Yayına açmadan önce: vatandaş yüklemesine rate limit (cihaz + IP başına), panele giriş, sunucuyu buluta taşıma, HTTPS. Kullanıcı rate limit'i şimdilik seçmedi.
 
 ### Kullanıcı tercihleri
 - Mac 24 GB RAM. Ağır yerel işi başlatmadan önce boyutunu ve bellek maliyetini söyle. Yerel işleri küçük tut (≤100 görüntü, batch ≤8, ≤2 paralel istek). Büyük işleri Kaggle'a yolla.

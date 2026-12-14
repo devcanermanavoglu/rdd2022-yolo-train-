@@ -28,7 +28,7 @@ Mobil uygulama (Expo)
 [4] Kayıt ───────────────> SQLite (runs/detections.db), kaynak: video | citizen
    │
    ▼
-[5] Harita + Rapor ──────> uygulamada harita; yönetim paneli (Streamlit + Folium) sırada
+[5] Harita + Rapor ──────> uygulamada harita; yönetim paneli (backend/panel.py)
 ```
 
 Neden iki model kullanıyoruz?
@@ -53,14 +53,14 @@ Neden "küçük hasar" ayrımı? Türkiye'de kılcal, kısa çatlaklar onarım l
 | Takip | **ByteTrack** (ultralytics içinde) | Videoda aynı hasarı bir kez saymak |
 | VLM | **qwen3-vl-30b**, OpenAI uyumlu API (`openai` paketi) | Tespiti doğrulamak, önem derecesi (none/minor/major) vermek |
 | Sunucu | **FastAPI** + `uvicorn` | Mobil uygulamadan video ve fotoğraf almak, analizi sıraya koymak |
-| Mobil | **Expo** (React Native, SDK 58) + `expo-camera`, `expo-location`, `react-native-maps` | Sürüş kaydı, vatandaş bildirimi, sonuç haritası |
+| Mobil | **Expo** (React Native, SDK 58) + `expo-camera`, `expo-location`, `react-native-webview` (Leaflet + OpenStreetMap) | Sürüş kaydı, vatandaş bildirimi, sonuç haritası |
 | Veri saklama | **SQLite** (`sqlite3`, Python'da hazır geliyor) | Tespit kayıtlarını tutmak: konum, sınıf, şiddet, tarih |
 | Harita | **Folium** (Leaflet tabanlı) | Hasarları harita üzerinde göstermek |
 | Arayüz | **Streamlit** | Python ile yazılan tek sayfalık web demo |
 | Gizli bilgiler | `.env` dosyası | API anahtarlarını kodun dışında tutmak |
 | Sürüm kontrolü | **Git** + GitHub | Kodu saklamak ve farklı bilgisayarlardan çalışmak |
 
-Python paketleri `requirements.txt`'te, mobil paketler `mobile/package.json`'da. Folium ve Streamlit henüz eklenmedi (yönetim paneli adımı).
+Python paketleri `requirements.txt`'te, mobil paketler `mobile/package.json`'da.
 
 ---
 
@@ -73,13 +73,19 @@ rdd2022-yolo-train-/
 ├── CLAUDE.md              # Claude Code için talimat (PROGRESS.md'yi okumasını söyler)
 ├── requirements.txt       # yerelde gereken Python paketleri
 ├── .env.example           # gizli anahtarlar için şablon (.env'e kopyalanır)
-├── process_video.py       # video -> YOLO + ByteTrack -> detections.db (process(), open_db())
-├── verify_vlm.py          # VLM seviyesi (ask(), verify()) ve raporlama kuralı (should_report())
-├── server.py              # FastAPI: POST /videos, GET /videos/{id}, POST /reports
-├── eval_vlm.py            # VLM ölçümü: 40 sabit örnek, kullanıcı etiketine göre
-├── test_process_video.py  # GPS ara değer testi
-├── eval/                  # vlm_sample.json (40 örnek) + vlm_labels.json (kullanıcı etiketi)
-├── mobile/                # Expo uygulaması (App.js tek dosya)
+├── backend/
+│   ├── server.py          # FastAPI uçları: yükleme, kayıt listeleme, yetki
+│   ├── process_video.py   # video -> YOLO + ByteTrack -> kayıt
+│   ├── process_photo.py   # vatandaş fotoğrafı -> YOLO + VLM -> kayıt
+│   ├── verify_vlm.py      # VLM seviyesi: ask(), verify()
+│   ├── rules.py           # raporlama kuralı: reported(), should_report()
+│   ├── db.py              # SQLite: şema, ekleme, okuma
+│   ├── gps.py             # GPX okuma, video anına göre konum
+│   ├── images.py          # kırpma, kutu çizme
+│   └── panel.py           # yönetim paneli (Streamlit + Folium)
+├── tests/                 # test_gps, test_panel, test_server
+├── eval/                  # eval_vlm.py (VLM ölçümü) + vlm_sample.json (40 örnek) + vlm_labels.json (kullanıcı etiketi)
+├── mobile/                # Expo: App.js (sekmeler), src/screens, src/components, src/api.js, src/theme.js
 ├── kaggle/
 │   ├── train.py           # Kaggle GPU'sunda çalışan eğitim scripti
 │   └── kernel-metadata.json  # Kaggle notebook ayarları (GPU, internet, veri seti)
@@ -223,7 +229,7 @@ Telefon ve Mac aynı Wi‑Fi'da olmalı. Telefona **Expo Go** kurulur.
 ```bash
 # Terminal 1: sunucu (Mac'te, model runs/v2/... altında olmalı)
 set -a; . ./.env; set +a
-.venv/bin/uvicorn server:app --host 0.0.0.0 --port 8000
+.venv/bin/uvicorn backend.server:app --host 0.0.0.0 --port 8000
 
 # Terminal 2: mobil uygulama
 cd mobile
@@ -232,15 +238,22 @@ echo "EXPO_PUBLIC_API_URL=http://$(ipconfig getifaddr en0):8000" > .env.local
 npx expo start                                                # QR'ı Expo Go ile okut
 ```
 
+Yönetim paneli (`.env` gerekmez, giriş ekranı yok, bu yüzden yalnızca bu bilgisayara açılır):
+
+```bash
+.venv/bin/python -m streamlit run backend/panel.py --server.address localhost
+```
+
 API:
 
 | Uç | Girdi | Çıktı |
 |---|---|---|
-| `POST /videos` | `video` (.mp4/.mov ≤500 MB), `gps` (`[[t_ms, lat, lon], ...]`), `started_at` (ms), `device` | `{"id"}`; analiz arka planda |
-| `GET /videos/{id}` | | `status` (processing/done/error) + tespitler |
-| `POST /reports` | `photo` (.jpg/.png ≤15 MB), `lat`, `lon`, `device` | vatandaş kaydı, `vlm_level` ve `report` dahil |
+| `POST /videos` | `video` (.mp4/.mov ≤500 MB), `gps` (`[[t_ms, lat, lon], ...]`), `started_at` (ms), `device`, isteğe bağlı `upload_id` (tekrar gönderimde çift kaydı önler) | `{"id"}`; analiz arka planda |
+| `GET /videos/{id}` | `X-Device` başlığı | `status` (processing/done/error) + tespitler |
+| `POST /reports` | `photo` (.jpg/.png ≤15 MB), `lat`, `lon`, `device`, isteğe bağlı `upload_id` | vatandaş kaydı, `vlm_level` ve `report` dahil |
+| `GET /detections` | `X-Device` veya `X-Admin-Key` başlığı | cihazın kendi kayıtları; yönetici anahtarıyla herkesinki (en yeni 500) |
 | `GET /crops/...` | | kırpıntı görüntüleri |
 
 Veritabanı (`runs/detections.db`, tablo `detections`): `video, track_id, cls, conf, frames, t_sec, lat, lon, area, crop, vlm_level, source, device, created`. `vlm_level`: 0 none, 1 minor, 2 major. `source`: `video` veya `citizen`.
 
-Komut satırından: `process_video.py video.mp4 --gpx iz.gpx`, sonra `verify_vlm.py`. VLM ölçümü: `eval_vlm.py`.
+Komut satırından (proje kökünde): `.venv/bin/python -m backend.process_video video.mp4 --gpx iz.gpx`, sonra `.venv/bin/python -m backend.verify_vlm`. VLM ölçümü: `.venv/bin/python eval/eval_vlm.py`. Testler: `for t in gps panel server; do .venv/bin/python -m tests.test_$t; done`.

@@ -8,4 +8,4 @@ Projenin güncel durumu, yapılanlar ve sonraki adımlar `PROGRESS.md` dosyasın
 - Git'te olmayanlar: `.env`, `.venv/`, `data/`, `runs/` (model dahil), `mobile/node_modules`, `mobile/.env.local`. Yeni bilgisayarda kurulum adımları `PROGRESS.md` > "Yeni bilgisayarda kurulum".
 - Kullanıcının elle verdiği VLM etiketleri `eval/vlm_labels.json`'da (git'te). Silme, üzerine yazma.
 - Mac 24 GB RAM: ağır yerel işten önce boyutunu ve bellek maliyetini söyle. Yerel işler küçük (≤100 görüntü, batch ≤8, ≤2 paralel VLM isteği); büyük işler Kaggle'a.
-- Kontrol: `.venv/bin/python test_process_video.py` -> `ok`; mobil için `cd mobile && npx expo-doctor`.
+- Kontrol: `for t in gps panel server; do .venv/bin/python -m tests.test_$t; done` -> üç `ok`; mobil için `cd mobile && npx expo-doctor`.

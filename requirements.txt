@@ -6,3 +6,5 @@ lap
 fastapi
 uvicorn
 python-multipart
+streamlit
+folium
