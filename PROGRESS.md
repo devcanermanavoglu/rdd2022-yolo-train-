@@ -170,6 +170,10 @@ Git'te olmayanlar: `.env`, `.venv/`, `data/`, `runs/` (model dahil), `mobile/nod
 8. Çalıştırma: README.md > "8. Sunucu ve mobil uygulamayı çalıştırmak".
 
 ### Sıradaki işler
+**Bekleme (2026-12-14):** Kullanıcı gerçek sürüş videoları ve fotoğraflarla gelecek, testler o zaman yapılacak. Aşağıdaki doğruluk işlerine kullanıcı söylemeden başlama:
+- a) `major` hasar, alanı küçük olsa da rapora girsin. b) VLM seviyesini videoda 3 kareden sorup çoğunluğu al (aynı çukur bir denemede major, diğerinde minor çıktı). c) Yol olmayan fotoğrafları ele. d) Aynı çukurun bildirimlerini birleştir.
+- e) Türkiye test seti: 100-150 etiketli hasar, en az 30'u önemli, modelin kaçırdıkları dahil. f) Sonra Kaggle'da yeniden eğitim (imgsz 960, yolo11m, Türkiye görüntüleri). Eğitim ve test farklı yollardan olmalı.
+
 0. **Mobil uygulamayı telefonda dene** (Expo Go). Kısa bir sürüş videosu ve bir çukur fotoğrafı. Bu aynı zamanda ilk gerçek GPS'li video verisi olur. Bilinen riskler: iOS Expo Go'da http (LAN) bağlantısı, ekran kapanınca kayıt durması, büyük video yükleme süresi.
 1. **Daha fazla "önemli" örnek.** 40 örnekte sadece 6 önemli var; MIN_AREA=%2 bunlarla seçildi. Gerçek dashcam videosu gelince oradan ~40 tespit etiketlet (label.html aynı), eşiği yeniden ayarla. Sızan 5 küçük hasarın çoğu %3-10 alanlı timsah sırtı.
 2. Kullanıcıdan GPS'li gerçek dashcam videosu ve dashcam modelini iste (tercihen Türkiye'de çekilmiş). GPS ayrı GPX dosyası mı, videoya gömülü mü, ona göre ele al.
